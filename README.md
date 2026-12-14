@@ -1,133 +1,125 @@
 # VoltGuard
+### IoT-Based Industrial Equipment Condition Monitoring
 
-### IoT-Based Industrial Equipment Condition Monitoring and Fault Detection System
+VoltGuard is a simulation-based embedded systems prototype designed to monitor industrial equipment conditions, identify abnormal operating parameters, and provide local and remote fault alerts.
 
-## Overview
+## Live Demonstration
 
-VoltGuard is an ESP32-based industrial equipment
-condition monitoring prototype developed using
-embedded systems and IoT communication.
+- [Live Monitoring Dashboard](https://kaviyaalaguv.github.io/VoltGuard/)
+- [Interactive Wokwi Simulation](https://wokwi.com/projects/483365837087863809)
 
-The system monitors temperature, humidity,
-simulated vibration and simulated electrical
-current to identify abnormal operating conditions.
-
-It provides local visual and audible alerts,
-an OLED monitoring interface and a remote
-browser-based dashboard through MQTT communication.
+Run the Wokwi simulation to transmit live telemetry to the dashboard.
 
 ## Key Features
 
-- Multi-parameter condition monitoring
-- Normal, Warning and Critical classifications
-- Hysteresis-based fault detection
+- Temperature and humidity monitoring using DHT22
+- Simulated vibration and current monitoring
+- NORMAL, WARNING and CRITICAL fault classification
+- Hysteresis-based threshold management
 - Consecutive-reading fault confirmation
 - Invalid sensor data detection
-- LED and buzzer alerts
-- OLED monitoring interface
-- Critical event counting
-- Wi-Fi and MQTT communication
-- JSON telemetry transmission
-- Live web dashboard
-- Temperature trend visualization
-- Session event history
-- Stale telemetry detection
+- LED indicators and audible critical alerts
+- OLED-based local monitoring
+- Critical event counting and recovery detection
+- Wi-Fi and MQTT telemetry
+- Live web dashboard and temperature trend visualization
+
+## System Architecture
+
+```mermaid
+flowchart TD
+    A[DHT22 Sensor] --> D[ESP32]
+    B[Simulated Vibration Input] --> D
+    C[Simulated Current Input] --> D
+    D --> E[Fault Detection Logic]
+    E --> F[LED and Buzzer Alerts]
+    E --> G[OLED Display]
+    E --> H[MQTT Broker]
+    H --> I[Live Web Dashboard]
+```
 
 ## Components
 
-- ESP32 development board
-- DHT22 temperature and humidity sensor
-- Two potentiometers
-- SSD1306 OLED display
-- Green, yellow and red LEDs
-- Current-limiting resistors
-- Piezoelectric buzzer
+| Component | Purpose |
+|---|---|
+| ESP32 | Processing and wireless communication |
+| DHT22 | Temperature and humidity sensing |
+| Potentiometer 1 | Simulated vibration input |
+| Potentiometer 2 | Simulated current input |
+| SSD1306 OLED | Local monitoring interface |
+| Green LED | Normal condition |
+| Yellow LED | Warning condition |
+| Red LED | Critical condition |
+| Buzzer | Audible critical alert |
+| Resistors | LED current limiting |
+
+## Fault Detection Thresholds
+
+| Parameter | Warning | Critical |
+|---|---|---|
+| High temperature | >= 50 C | >= 70 C |
+| Low temperature | <= 10 C | <= 0 C |
+| Simulated vibration | >= 4 mm/s | >= 7 mm/s |
+| Simulated current | >= 6 A | >= 10 A |
+
+Hysteresis and consecutive-reading confirmation are used to reduce unnecessary state switching and transient alarms.
 
 ## Technologies
 
-- Embedded C/C++
-- Arduino Framework
 - ESP32
-- Wokwi Simulation
-- GPIO and ADC
+- Embedded C++
+- Arduino Framework
+- ADC and GPIO
 - I2C Communication
 - Wi-Fi
 - MQTT
 - JSON
 - HTML, CSS and JavaScript
-- HiveMQ Public Broker
+- Wokwi
+- GitHub Pages
 
-## System Operation
+## Repository Structure
 
-1. Acquire sensor readings.
-2. Process analog and digital inputs.
-3. Classify operating conditions.
-4. Apply hysteresis and fault confirmation.
-5. Activate local alerts.
-6. Update the OLED display.
-7. Publish telemetry through MQTT.
-8. Visualize readings on the web dashboard.
-
-## Live Simulation
-
-https://wokwi.com/projects/483365837087863809
-
-## Running the Project
-
-1. Open the Wokwi simulation.
-2. Start the ESP32 simulation.
-3. Open VoltGuard_Dashboard.html in a browser.
-4. Wait for the MQTT connection.
-5. Adjust the simulated sensor inputs.
-6. Observe the equipment status and telemetry.
-
-## Screenshots
-
-### Circuit Simulation
-
-![Circuit](screenshots/circuit.png)
-
-### Monitoring Dashboard
-
-![Dashboard](screenshots/dashboard.png)
-
-### Critical Fault Detection
-
-![Critical Alert](screenshots/critical-alert.png)
+```
+VoltGuard/
+├── README.md
+├── sketch.ino
+├── diagram.json
+├── libraries.txt
+└── index.html
+```
 
 ## Applications
 
 - Industrial equipment condition monitoring
-- Motor health monitoring prototypes
-- Equipment overheating detection
-- Electrical load monitoring prototypes
-- Maintenance monitoring systems
+- Overheating detection
+- Electrical overload monitoring
+- Equipment maintenance support
+- Remote IoT monitoring
+- Embedded system functional testing
 
-## Limitations
+## Project Limitations
 
-This project is an educational simulation.
+This project is a simulation-based engineering prototype.
 
-Vibration and current values are generated using
-potentiometers rather than physical industrial
-sensors.
+Vibration and current measurements are represented using potentiometers rather than physical industrial sensors.
 
-The operating thresholds are demonstration values.
-Physical hardware validation and formal industrial
-safety testing have not been performed.
+Thresholds are illustrative and require equipment-specific calibration before real-world deployment.
 
-MQTT communication uses a public broker and is
-not intended for production or confidential data.
+The public MQTT broker is used for demonstration purposes and is not intended for secure industrial communication.
 
-## Future Enhancements
+## Future Improvements
 
 - Physical sensor integration
+- Historical database storage
 - Secure MQTT communication
-- Persistent database storage
-- Historical fault analytics
-- Automated validation testing
-- Predictive maintenance algorithms
+- Multi-device monitoring
+- Automated fault notifications
 
-## Developer
+## Author
 
 Kaviya Alagu V
-B.E. Electronics and Communication Engineering
+
+Electronics and Communication Engineering Graduate
+
+[GitHub Profile](https://github.com/kaviyaalaguv)
