@@ -20,7 +20,7 @@ Run the Wokwi simulation to transmit live telemetry to the dashboard.
 
 | Normal | Warning | Critical |
 |---|---|---|
-| ![Normal](normal.png) | ![Warning](warning.png) | ![Critical](critical.png) |
+| ![Normal](normal.png.png) | ![Warning](warning.png.png) | ![Critical](critical.png.png) |
 
 ### Live Monitoring Dashboard
 
