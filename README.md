@@ -14,7 +14,7 @@ Run the Wokwi simulation to transmit live telemetry to the dashboard.
 
 ### Circuit Architecture
 
-![VoltGuard Circuit](circuit.png)
+![VoltGuard Circuit](circuit.png.png)
 
 ### Operating Conditions
 
