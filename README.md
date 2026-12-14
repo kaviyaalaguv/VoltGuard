@@ -10,6 +10,23 @@ VoltGuard is a simulation-based embedded systems prototype designed to monitor i
 
 Run the Wokwi simulation to transmit live telemetry to the dashboard.
 
+## Project Demonstration
+
+### Circuit Architecture
+
+![VoltGuard Circuit](circuit.png)
+
+### Operating Conditions
+
+| Normal | Warning | Critical |
+|---|---|---|
+| ![Normal](normal.png) | ![Warning](warning.png) | ![Critical](critical.png) |
+
+### Live Monitoring Dashboard
+
+![VoltGuard Dashboard](dashboard.png)
+
+
 ## Key Features
 
 - Temperature and humidity monitoring using DHT22
