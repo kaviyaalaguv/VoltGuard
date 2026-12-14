@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>VoltGuard | Condition Monitoring</title>
+
+    <script src="https://unpkg.com/mqtt@5.10.4/dist/mqtt.min.js"></script>
+
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        background: #0b1220;
+        color: #e7edf7;
+        font: 15px system-ui;
+      }
+
+      main {
+        max-width: 1100px;
+        margin: auto;
+        padding: 32px;
+      }
+
+      header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 15px;
+        flex-wrap: wrap;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: 32px;
+      }
+
+      small,
+      p {
+        color: #9eafc5;
+      }
+
+      button {
+        background: #243b57;
+        color: white;
+        border: 1px solid #47617e;
+        padding: 10px 16px;
+        border-radius: 8px;
+        cursor: pointer;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 14px;
+        margin: 24px 0;
+      }
+
+      .panel {
+        background: #131e30;
+        border: 1px solid #29394f;
+        border-radius: 12px;
+        padding: 20px;
+      }
+
+      .value {
+        font-size: 30px;
+        font-weight: 650;
+        margin: 10px 0;
+      }
+
+      .status {
+        font-weight: bold;
+        color: #a9b8cc;
+      }
+
+      .normal {
+        color: #43d6a0;
+      }
+
+      .warning {
+        color: #f8c65c;
+      }
+
+      .critical {
+        color: #ff7886;
+      }
+
+      canvas {
+        width: 100%;
+        height: 220px;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        text-align: left;
+      }
+
+      td,
+      th {
+        padding: 10px;
+        border-bottom: 1px solid #29394f;
+      }
+
+      th {
+        color: #9eafc5;
+      }
+
+      .scroll {
+        overflow: auto;
+      }
+
+      footer {
+        margin-top: 20px;
+        color: #9eafc5;
+        font-size: 12px;
+      }
+    </style>
+  </head>
+
+  <body>
+    <main>
+      <header>
+        <div>
+          <small>INDUSTRIAL IoT / SIMULATION</small>
+          <h1>VoltGuard</h1>
+          <p>Equipment condition monitoring · Device 01</p>
+        </div>
+
+        <div>
+          <span id="connection">Connecting...</span>
+          <button id="reconnect">Reconnect</button>
+        </div>
+      </header>
+
+      <section class="panel">
+        <small>CONFIRMED EQUIPMENT STATUS</small>
+
+        <div class="value status" id="status">Awaiting telemetry</div>
+
+        <p id="details">No readings received yet.</p>
+      </section>
+
+      <div class="grid" id="metrics"></div>
+
+      <section class="panel">
+        <h2>Temperature trend</h2>
+        <small>Last 60 received samples · °C</small>
+
+        <canvas id="chart" width="1000" height="250"></canvas>
+      </section>
+
+      <section class="panel" style="margin-top: 16px">
+        <h2>Session event history</h2>
+
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Received at</th>
+                <th>Status</th>
+                <th>Condition</th>
+                <th>Critical count</th>
+              </tr>
+            </thead>
+
+            <tbody id="events"></tbody>
+          </table>
+        </div>
+
+        <p>
+          Events are recorded when the confirmed state changes or the device
+          restarts. History is local to this open page.
+        </p>
+      </section>
+
+      <footer>
+        Educational simulation · Public MQTT broker · Unauthenticated telemetry,
+        not suitable for real industrial safety decisions. Vibration and current
+        are simulated.
+      </footer>
+    </main>
+
+    <script>
+      // MQTT topic — matches your ESP32 code
+      const topic = "voltguard/demo/483365837087863809/telemetry";
+
+      const $ = (id) => document.getElementById(id);
+
+      // Dashboard measurement definitions
+      const defs = [
+        ["temperature", "Temperature", "°C"],
+        ["humidity", "Humidity", "%"],
+        ["vibration", "Simulated vibration", "mm/s"],
+        ["current", "Simulated current", "A"],
+      ];
+
+      // Create measurement cards
+      for (const [key, label, unit] of defs) {
+        let d = document.createElement("div");
+
+        d.className = "panel";
+
+        d.innerHTML = `
+        <small>${label}</small>
+        <div class="value" id="${key}">—</div>
+        <small>${unit}</small>
+    `;
+
+        $("metrics").append(d);
+      }
+
+      let client;
+      let last = 0;
+      let previous = null;
+      let uptime = null;
+      let points = [];
+
+      // Draw temperature graph
+      function draw() {
+        const c = $("chart");
+        const x = c.getContext("2d");
+
+        const w = c.width;
+        const h = c.height;
+
+        x.clearRect(0, 0, w, h);
+
+        x.font = "13px system-ui";
+        x.strokeStyle = "#34465e";
+        x.fillStyle = "#9eafc5";
+        x.lineWidth = 1;
+
+        // Graph grid lines
+        for (let i = 0; i <= 4; i++) {
+          let y = 15 + i * 52;
+
+          x.beginPath();
+          x.moveTo(48, y);
+          x.lineTo(w - 12, y);
+          x.stroke();
+
+          x.fillText(String(80 - i * 30), 8, y + 5);
+        }
+
+        // Temperature line
+        x.strokeStyle = "#43d6a0";
+        x.lineWidth = 3;
+        x.beginPath();
+
+        let started = false;
+
+        points.forEach((v, i) => {
+          if (v === null) {
+            started = false;
+            return;
+          }
+
+          let px = 48 + (i * (w - 60)) / 59;
+          let py = 15 + ((80 - v) * 208) / 120;
+
+          if (started) {
+            x.lineTo(px, py);
+          } else {
+            x.moveTo(px, py);
+            started = true;
+          }
+        });
+
+        x.stroke();
+
+        if (!points.length) {
+          x.fillText("Waiting for live samples...", 60, 120);
+        }
+      }
+
+      draw();
+
+      // Establish MQTT connection
+      function connect() {
+        if (!window.mqtt) {
+          $("connection").textContent =
+            "MQTT library unavailable — check internet";
+
+          return;
+        }
+
+        if (client) {
+          client.end(true);
+        }
+
+        $("connection").textContent = "Connecting...";
+
+        client = mqtt.connect("wss://broker.hivemq.com:8884/mqtt", {
+          clientId: "voltguard-web-" + Math.random().toString(16).slice(2),
+
+          reconnectPeriod: 3000,
+          connectTimeout: 10000,
+        });
+
+        // Broker connection successful
+        client.on("connect", () => {
+          $("connection").textContent = "Broker connected · awaiting data";
+
+          client.subscribe(topic, (err) => {
+            if (err) {
+              $("connection").textContent = "Subscription failed";
+            }
+          });
+        });
+
+        // Connection lost
+        client.on("offline", () => {
+          $("connection").textContent = "Broker offline";
+        });
+
+        client.on("error", () => {
+          $("connection").textContent = "Connection error · retrying";
+        });
+
+        // Receive ESP32 telemetry
+        client.on("message", (t, m) => {
+          if (t !== topic) return;
+
+          let d;
+
+          try {
+            d = JSON.parse(m.toString());
+          } catch {
+            return;
+          }
+
+          // Validate device and status
+          if (
+            !d ||
+            d.device !== "VoltGuard-01" ||
+            !["NORMAL", "WARNING", "CRITICAL"].includes(d.status)
+          ) {
+            return;
+          }
+
+          last = Date.now();
+
+          $("connection").textContent = "Live telemetry";
+
+          // Update measurement cards
+          for (const [key] of defs) {
+            $(key).textContent = Number.isFinite(d[key])
+              ? d[key].toFixed(2)
+              : "—";
+          }
+
+          // Update equipment status
+          $("status").textContent = d.status;
+
+          $("status").className = "value status " + d.status.toLowerCase();
+
+          $("details").textContent =
+            `Condition: ${d.fault} · ` +
+            `Critical events: ${d.fault_count} · ` +
+            `Sensor: ${d.sensor_valid ? "valid" : "error"} · ` +
+            `Requested: ${d.requested_status}`;
+
+          // Update temperature graph
+          points.push(Number.isFinite(d.temperature) ? d.temperature : null);
+
+          if (points.length > 60) {
+            points.shift();
+          }
+
+          draw();
+
+          // Record status changes and device restarts
+          if (
+            previous !== d.status ||
+            (uptime !== null && d.uptime_ms < uptime)
+          ) {
+            let tr = document.createElement("tr");
+
+            for (const v of [
+              new Date().toLocaleTimeString(),
+              d.status,
+              d.fault,
+              d.fault_count,
+            ]) {
+              let td = document.createElement("td");
+
+              td.textContent = String(v);
+
+              tr.append(td);
+            }
+
+            $("events").prepend(tr);
+
+            if ($("events").children.length > 100) {
+              $("events").lastChild.remove();
+            }
+          }
+
+          previous = d.status;
+          uptime = d.uptime_ms;
+        });
+      }
+
+      // Manual reconnection
+      $("reconnect").onclick = connect;
+
+      // Detect stale telemetry
+      setInterval(() => {
+        if (last && Date.now() - last > 20000) {
+          $("connection").textContent = "Telemetry stale";
+
+          $("status").textContent = "STALE — last: " + previous;
+
+          $("status").className = "value status";
+        }
+      }, 1000);
+
+      // Start connection automatically
+      connect();
+    </script>
+  </body>
+</html>
