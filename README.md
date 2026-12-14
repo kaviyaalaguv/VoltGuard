@@ -24,7 +24,7 @@ Run the Wokwi simulation to transmit live telemetry to the dashboard.
 
 ### Live Monitoring Dashboard
 
-![VoltGuard Dashboard](dashboard.png)
+![VoltGuard Dashboard](dashboard.png.png)
 
 
 ## Key Features
